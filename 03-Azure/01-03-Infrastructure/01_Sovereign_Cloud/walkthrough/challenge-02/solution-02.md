@@ -46,10 +46,14 @@
 ### Step-by-Step Walkthrough (Azure CLI)
 
 >💥 Set environment variables: `SUBSCRIPTION_ID`, `RESOURCE_GROUP`, `LOCATION`, `KEYVAULT_NAME`, `STORAGEACCOUNT_NAME`.
-> You may need to use the following commands:
+> Set some new variables:
 ```bash
-az account show <------- this is to show your subscriptionID
-az group list <-------- this is to show your resourceGroups
+#Set your subscriptionID
+SUBSCRIPTION_ID="xxxxxxxxxxxx"
+#Set the location
+LOCATION="norwayeast"
+#Set the Resource group
+RESOURCE_GROUP="Labuser-xxx"
 ```
 
 #### 1) Create Resource Group (if needed)
@@ -72,7 +76,8 @@ az keyvault create \
   -g $RESOURCE_GROUP \
   -l $LOCATION \
   --enable-purge-protection true \
-  --sku standard
+  --sku standard \
+  --tags DataClassification=Sovereign
 
 ```
 
@@ -130,7 +135,8 @@ az storage account create \
   -l $LOCATION \
   --sku Standard_GRS \
   --kind StorageV2 \
-  --https-only true
+  --https-only true \
+  --tags DataClassification=Sovereign
 ```
 
 > **Tip:** Use `--allow-blob-public-access false` and private endpoints when locality and data exfiltration policies apply.

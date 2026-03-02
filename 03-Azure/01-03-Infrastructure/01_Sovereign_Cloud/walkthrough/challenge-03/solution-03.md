@@ -41,7 +41,7 @@ Azure Storage currently allows setting **Minimum TLS Version = TLS 1.0, 1.1, or 
 #### Require secure transfer for a new storage account
 1. Open the **Create storage account** pane in the Azure portal.
 2. In the **Advanced** page, select the **Enable secure transfer** checkbox.
-3. Create storage account blade
+3. Close the Create storage account blade
 <img width="900" height="573" alt="image" src="https://github.com/user-attachments/assets/fd48ddb5-1e49-4d4b-87a8-d773d0679abb" />
 
 
@@ -67,12 +67,13 @@ Goal: ensure all storage accounts enforce **Minimum TLS Version = TLS 1.2**.
 
 ### Azure Portal steps
 
-1. Open **Azure Policy** in the Portal.
+1. In the Azure Portal, navigate to **Policy**
 2. Select **Definitions**, search for **"Storage accounts should have the specified minimum TLS version"** (Policy ID `fe83a0eb-a853-422d-aac2-1bffd182c5d0`).
 3. Choose **Assign**.
-4. Set **Scope** to the subscription or resource group.
-5. Under **Parameters**, set **Minimum TLS version** to `TLS 1.2` and (optionally) effect to `Deny`.
-6. Complete **Review + Create**, then select **Create**.
+4. Set **Scope** to the subscription and your **Labuser-xxx** resource group.
+5. Uncheck the box: Only show parameters that need input or review
+6. Under **Parameters**, set **Minimum TLS version** to `TLS 1.2` and (optionally) effect to `Deny`.
+7. Complete **Review + Create**, then select **Create**.
 <img width="900" height="380" alt="image" src="https://github.com/user-attachments/assets/639f9f53-e9b5-40f6-9970-dc0de34e1109" />
 
 
@@ -99,7 +100,9 @@ az policy assignment create \
 # Create Log Analytics workspace
 LOG_ANALYTICS_WORKSPACE=law-$RESOURCE_GROUP
 az monitor log-analytics workspace create --resource-group $RESOURCE_GROUP \
-       --workspace-name $LOG_ANALYTICS_WORKSPACE
+       --workspace-name $LOG_ANALYTICS_WORKSPACE \
+       --location $LOCATION \
+        --tags DataClassification=Sovereign
 
 # Get the storage account resource ID
 STORAGE_ACCOUNT_ID=$(az storage account show \
@@ -156,13 +159,15 @@ az role assignment create \
 ```
 
 #### Create a Container
+Use the Azure Portal to create a new container or use CLI below
+
 ```bash
 # Create a blob storage container
 # Create a container named "test-container"
 az storage container create \
   --name test-container \
   --account-name $STORAGEACCOUNT_NAME \
-  --auth-mode login
+  --auth-mode login 
 ```
 
 Run the following queries in **Log Analytics**:
@@ -173,6 +178,8 @@ StorageBlobLogs
 | summarize requests = count() by TlsVersion
 ```
 <img width="900" height="424" alt="image" src="https://github.com/user-attachments/assets/06f1c3ce-17f1-408b-b345-7278329cb125" />
+
+Look for TLS 1.0/1.1 usage
 
 ```kusto
 StorageBlobLogs

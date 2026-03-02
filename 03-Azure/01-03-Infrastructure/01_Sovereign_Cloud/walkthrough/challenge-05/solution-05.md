@@ -83,6 +83,7 @@ The AKS deployment patterns and attestation verification workflows have been ada
 ```bash
 # Set common variables
 # Customize ATTENDEE_ID for each participant
+# Reuse the same variabel, or set it again.
 RESOURCE_GROUP="labuser-xx"  # Change this for each participant (e.g., labuser-01, labuser-02,...)
 
 ATTENDEE_ID="${RESOURCE_GROUP}"
@@ -100,6 +101,7 @@ ATTESTATION_NAME="attest${HASH_SUFFIX}"
 ```
 
 ### Step 2: Install Required AKS Extensions
+For all Microsoft-hosted events, these features and providers below are already registered. Ignore the error messages.
 
 ```bash
 # Install / Update `aks-preview` extension
@@ -125,13 +127,8 @@ az provider register --namespace Microsoft.ContainerService
 ### Step 1: Create Resource Group and AKS Cluster
 
 ```bash
-# Create Resource Group
-az group create \
-  --name $RESOURCE_GROUP \
-  --location $LOCATION
-
 # Create an AKS cluster
-az aks create --resource-group $RESOURCE_GROUP --name $AKS_CLUSTER_NAME --node-count 1 --generate-ssh-keys
+az aks create --resource-group $RESOURCE_GROUP --name $AKS_CLUSTER_NAME --node-count 1 --generate-ssh-keys --tags DataClassification=Sovereign
 
 # Connect to the cluster
 az aks get-credentials --resource-group $RESOURCE_GROUP --name $AKS_CLUSTER_NAME

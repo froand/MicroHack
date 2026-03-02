@@ -64,6 +64,8 @@ In this challenge, you'll implement these controls using Azure Policy and RBAC.
 Set up the variables that will be used throughout this challenge:
 
 ```bash
+# Authenticate to Azure 
+az login --use-device-code
 # Set common variables
 # Customize RESOURCE_GROUP for each participant
 RESOURCE_GROUP="labuser-xx"  # Change this for each participant (e.g., labuser-01, labuser-02, ...)
@@ -291,7 +293,7 @@ For sensitive services like Azure Storage, you can require private endpoint usag
 
 ```bash
 # Search for storage account public access policies
-az policy definition list --query "[?contains(displayName, 'Storage') && contains(displayName, 'public')].{Name:displayName, ID:name}" -o table
+az policy definition list --query "[?displayName && contains(displayName, 'Storage') && contains(displayName, 'public')].{Name:displayName, ID:name}" -o table
 ```
 
 Example policy assignment to disable public network access for storage accounts:

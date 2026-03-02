@@ -149,11 +149,6 @@ ATTESTATION_NAME="attest${HASH_SUFFIX}"
 Create the resource group and Key Vault with RBAC-based permissions:
 
 ```bash
-# Create Resource Group
-az group create \
-  --name $RESOURCE_GROUP \
-  --location $LOCATION
-
 # Create Key Vault with Azure RBAC permission model
 az keyvault create \
   --name $KEYVAULT_NAME \
@@ -162,7 +157,8 @@ az keyvault create \
   --sku standard \
   --enable-rbac-authorization true \
   --enabled-for-deployment true \
-  --enabled-for-template-deployment true
+  --enabled-for-template-deployment true \
+  --tags DataClassification=Sovereign
 
 # Get current user's object ID
 CURRENT_USER_ID=$(az ad signed-in-user show --query id -o tsv)
@@ -222,7 +218,8 @@ Create the Microsoft Azure Attestation provider:
 az attestation create \
   --name $ATTESTATION_NAME \
   --resource-group $RESOURCE_GROUP \
-  --location $LOCATION
+  --location $LOCATION \
+  --tags DataClassification=Sovereign
 ```
 
 💡 **Understanding MAA**: Microsoft Azure Attestation is a unified solution for remotely verifying the trustworthiness of platforms and integrity of binaries running inside them.
@@ -239,7 +236,9 @@ az network vnet create \
   --location $LOCATION \
   --address-prefix "10.10.0.0/24" \
   --subnet-name "vm-subnet" \
-  --subnet-prefix "10.10.0.0/26"
+  --subnet-prefix "10.10.0.0/26" \
+  --tags DataClassification=Sovereign
+
 
 # Create Bastion subnet (must be named AzureBastionSubnet)
 az network vnet subnet create \
@@ -272,7 +271,9 @@ az vm create \
   --enable-secure-boot true \
   --vnet-name "vm-ubuntu-cvm-vnet" \
   --subnet "vm-subnet" \
-  --public-ip-address ""
+  --public-ip-address "" \
+  --tags DataClassification=Sovereign
+
 
 # Enable system-assigned managed identity for CVM
 az vm identity assign \
@@ -298,7 +299,8 @@ az network public-ip create \
   --name "bastion-northeurope-ip" \
   --location $LOCATION \
   --sku "Standard" \
-  --allocation-method "Static"
+  --allocation-method "Static" \
+  --tags DataClassification=Sovereign
 
 # Create Azure Bastion (Basic SKU) for North Europe
 az network bastion create \
@@ -307,7 +309,8 @@ az network bastion create \
   --location $LOCATION \
   --vnet-name "vm-ubuntu-cvm-vnet" \
   --public-ip-address "bastion-northeurope-ip" \
-  --sku "Basic"
+  --sku "Basic" \
+  --tags DataClassification=Sovereign
 
 echo "Bastion deployment in North Europe initiated (this may take 5-10 minutes)"
 ```
@@ -346,7 +349,6 @@ export APT_LISTCHANGES_FRONTEND=none
 
 sudo -E apt-get update -y
 sudo -E apt-get upgrade -y
-
 sudo -E apt-get install -y build-essential libcurl4-openssl-dev libjsoncpp-dev libboost-all-dev nlohmann-json3-dev cmake wget git jq
 ```
 
@@ -394,7 +396,14 @@ cmake .
 # Compile the application
 make
 ```
-
+```bash
+#If Cmake is not installed, run this command
+ sudo apt  install cmake
+#If No CMAKE_CXX_COMPILER could be found. Run this command and restart the suggested services
+  sudo apt-get update -y && sudo apt-get install -y build-essential
+#If fatal error: boost/algorithm/string.hpp: No such file or directory. Run this command:
+sudo apt-get install -y libcurl4-openssl-dev libjsoncpp-dev libboost-all-dev nlohmann-json3-dev
+```
 💡 **Build Process**: CMake analyzes dependencies and generates Makefiles, then `make` compiles the C++ source code into the `AttestationClient` executable.
 
 ### Step 2: Run Attestation and Inspect JWT Token
@@ -404,15 +413,21 @@ To use the dedicated Attestation Provider you created in Task 2 Step 4, you need
 **Retrieve Your Attestation URI via Azure CLI**
 
 ```bash
-# Retrieve your attestation provider URI
+# Retrieve your attestation provider URI from your Azure CLI session
 ATTESTATION_URI=$(az attestation show \
   --name $ATTESTATION_NAME \
   --resource-group $RESOURCE_GROUP \
   --query "attestUri" \
   -o tsv)
 
-# Run attestation with your custom provider
+#Copy the URI
+echo $ATTESTATION_URI
+
+# Run attestation with your custom provider. Replace the value of the $ATTESTATION_URI on the Linux client/terminal
 sudo ./AttestationClient -a $ATTESTATION_URI -o token | jq -R 'split(".") | .[0],.[1] | @base64d | fromjson'
+
+#If you get an error, try reinstalling jq
+sudo snap remove jq 2>/dev/null; sudo apt-get install -y jq
 ```
 
 ![Attestation Client - Specified Provider](./images/attestation-specified-provider.png)
@@ -447,6 +462,7 @@ The JWT token contains multiple claims that cryptographically prove the VM's sec
 ### Production Implementation Pattern
 
 In a production scenario, your application would implement attestation checks before processing sensitive data:
+(This is just an example for inspiration, do not run this on the Linux server)
 
 ```python
 # Pseudocode - Production attestation pattern
@@ -480,22 +496,6 @@ def process_sensitive_data(customer_data):
 4. **Multi-Party Computation**: Prove to partners that shared data is processed securely
 
 🔑 **Best Practice**: Attestation should be performed at application startup and periodically during long-running workloads to detect runtime tampering.
-
----
-
-## Task 6: Clean Up Resources
-
-💡 **Delete all resources to avoid ongoing charges.**
-
-### Delete Resource Group
-
-To delete all resources created in this challenge:
-
-```bash
-az group delete --name $RESOURCE_GROUP --yes --no-wait
-```
-
-⚠️ **Warning**: This command will permanently delete all resources in the resource group including the VM, Key Vault, Bastion, and all associated resources.
 
 ---
 
